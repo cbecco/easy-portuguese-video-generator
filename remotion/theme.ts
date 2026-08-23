@@ -2,9 +2,9 @@
  * Central theme file for the video template.
  *
  * Everything visual that should be easy to tweak later — brand colors,
- * fonts, video dimensions/timing — lives here in one place. Nothing else
- * in the `remotion/` folder should hardcode a color or a font name; import
- * from here instead.
+ * fonts, video dimensions/timing, layout proportions — lives here in one
+ * place. Nothing else in the `remotion/` folder should hardcode a color,
+ * font name, or layout number; import from here instead.
  *
  * The palette below is an approximation of the easyportuguese.com brand
  * (extracted from a screenshot, not the real design tokens/hex codes), kept
@@ -16,6 +16,8 @@ export const colors = {
   // Core brand green (buttons, "Brazilian" highlight, accents on the site)
   brandGreen: "#1B9E4B",
   brandGreenDark: "#146B36",
+  // Very light green, used as Speaker B's bubble tint isn't needed —
+  // Speaker B uses brandGreen directly (white text on it).
 
   // Warm accent yellow used sparingly on the site for small pill badges
   brandYellow: "#F5D949",
@@ -30,15 +32,16 @@ export const colors = {
   cream: "#F7F7F3",
   creamWarm: "#FBF6E8",
 
-  // Pure white, used for text over the image/dark scrim
+  // Pure white — Speaker A's chat bubble fill
   white: "#FFFFFF",
-  whiteSoft: "rgba(255,255,255,0.86)",
 
-  // Dark scrim gradient drawn over the uploaded photo so text stays
-  // legible without needing a black/gold "premium dark" identity — the
-  // scrim is neutral charcoal, not tinted.
-  scrimTop: "rgba(10,12,10,0)",
-  scrimBottom: "rgba(10,12,10,0.82)",
+  // Hairline borders (bubble outlines, dividers)
+  border: "#E7E5DF",
+
+  // Very subtle bottom vignette inside the image card — cosmetic depth
+  // only, never relied on for text legibility (no text ever sits on the
+  // image).
+  imageVignette: "rgba(10,12,10,0.28)",
 } as const;
 
 export const fonts = {
@@ -57,9 +60,17 @@ export const video = {
 } as const;
 
 export const layout = {
-  // Horizontal safe margin so text never touches the edge (also keeps
-  // content clear of Instagram/TikTok UI chrome on top and bottom).
-  safeMarginX: 88,
-  safeMarginTop: 140,
-  safeMarginBottom: 160,
+  // Horizontal safe margin so text never touches the edge.
+  safeMarginX: 84,
+
+  // The frame is split in two, top to bottom:
+  //  - a "text zone" (0 -> imageCardTop) that is ALWAYS a clean, flat
+  //    background — every scene's text lives only in here, so it can
+  //    never cover a face or detail in the uploaded image.
+  //  - an "image card" pinned to the bottom, holding the uploaded photo/
+  //    illustration in a rounded card, never touched by text.
+  brandMarkTop: 96,
+  textZoneTop: 210, // below the brand mark
+  imageCardTop: 1120, // ~58% of 1920 is text zone, ~42% is the image
+  imageCardRadius: 44,
 } as const;

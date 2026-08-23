@@ -13,9 +13,11 @@ export const maxDuration = 300;
 const RENDERS_DIR = path.join(process.cwd(), "renders");
 
 type RenderBody = {
-  phrasePt?: string;
-  translationDe?: string;
-  exampleSentence?: string;
+  hookDe?: string;
+  mainExpressionPt?: string;
+  mainExpressionDe?: string;
+  speakerALine?: string;
+  speakerBLine?: string;
   ctaText?: string;
   imageUrl?: string;
   audioUrl?: string;
@@ -32,12 +34,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
   }
 
-  const { phrasePt, translationDe, ctaText, imageUrl, audioUrl } = body;
-  const exampleSentence = body.exampleSentence?.trim() || undefined;
+  const {
+    hookDe,
+    mainExpressionPt,
+    mainExpressionDe,
+    speakerALine,
+    speakerBLine,
+    ctaText,
+    imageUrl,
+    audioUrl,
+  } = body;
 
   const missing = [
-    !phrasePt?.trim() && "frase em português",
-    !translationDe?.trim() && "tradução em alemão",
+    !hookDe?.trim() && "gancho em alemão",
+    !mainExpressionPt?.trim() && "expressão principal",
+    !mainExpressionDe?.trim() && "tradução",
+    !speakerALine?.trim() && "fala da pessoa A",
+    !speakerBLine?.trim() && "fala da pessoa B",
     !ctaText?.trim() && "texto de CTA",
     !imageUrl && "imagem",
     !audioUrl && "áudio",
@@ -52,9 +65,11 @@ export async function POST(request: NextRequest) {
 
   const origin = request.nextUrl.origin;
   const inputProps = {
-    phrasePt: phrasePt!.trim(),
-    translationDe: translationDe!.trim(),
-    exampleSentence,
+    hookDe: hookDe!.trim(),
+    mainExpressionPt: mainExpressionPt!.trim(),
+    mainExpressionDe: mainExpressionDe!.trim(),
+    speakerALine: speakerALine!.trim(),
+    speakerBLine: speakerBLine!.trim(),
     ctaText: ctaText!.trim(),
     imageUrl: toAbsolute(origin, imageUrl!),
     audioUrl: toAbsolute(origin, audioUrl!),

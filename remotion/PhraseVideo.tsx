@@ -1,76 +1,73 @@
 import React from "react";
-import { AbsoluteFill, Audio, interpolate, useCurrentFrame } from "remotion";
-import { layout, video } from "./theme";
-import { BackgroundImage } from "./components/BackgroundImage";
+import { AbsoluteFill, Audio } from "remotion";
+import { colors, layout } from "./theme";
+import { ImageCard } from "./components/ImageCard";
+import { TextZone } from "./components/TextZone";
 import { AnimatedBrandMark } from "./components/BrandMark";
-import { PhraseBlock } from "./components/PhraseBlock";
+import { HookScene } from "./components/HookScene";
+import { MainExpressionScene } from "./components/MainExpressionScene";
+import { DialogueScene } from "./components/DialogueScene";
+import { CallbackScene } from "./components/CallbackScene";
 import { CtaScene } from "./components/CtaScene";
 import type { PhraseVideoProps } from "./types";
-export { compositionId } from "./constants";
 
-// Timeline (30fps, 600 frames total = 20s):
-//   0        the phrase block starts entering, image Ken Burns begins
-//   14-110   phrase / translation / example sentence enter in sequence
-//   440-520  scrim deepens for the closing CTA
-//   460-500  phrase block fades/slides out
-//   480+     CTA fades/slides in over the darkened image, holds to the end
-const PHRASE_EXIT_START = 460;
-const PHRASE_EXIT_END = 500;
-const CTA_ENTER_AT = 480;
-const SCRIM_BOOST_START = 440;
-const SCRIM_BOOST_END = 520;
-
+// A 20s, five-beat didactic sequence (see remotion/timeline.ts for exact
+// frame ranges):
+//   0–3s   hook (German), alone in the clean top area
+//   3–7s   main expression + translation
+//   7–14s  mini dialogue (Speaker A, then Speaker B), as chat bubbles
+//   14–17s callback — main expression repeated alone
+//   17–20s CTA
+//
+// The uploaded photo/illustration lives only in the bottom image card
+// (see ImageCard.tsx) — every scene's text renders in the text zone above
+// it, so text can never end up over a face or important part of the
+// image.
 export const PhraseVideo: React.FC<PhraseVideoProps> = ({
-  phrasePt,
-  translationDe,
-  exampleSentence,
+  hookDe,
+  mainExpressionPt,
+  mainExpressionDe,
+  speakerALine,
+  speakerBLine,
   ctaText,
   imageUrl,
   audioUrl,
 }) => {
-  const frame = useCurrentFrame();
-
-  const scrimBoost = interpolate(frame, [SCRIM_BOOST_START, SCRIM_BOOST_END], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
   return (
-    <AbsoluteFill>
-      <BackgroundImage src={imageUrl} scrimBoost={scrimBoost} />
-
+    <AbsoluteFill style={{ backgroundColor: colors.cream }}>
       {audioUrl ? <Audio src={audioUrl} /> : null}
 
-      {/* Persistent small brand watermark, top-left. */}
-      <AbsoluteFill
-        style={{
-          paddingTop: layout.safeMarginTop - 60,
-          paddingLeft: layout.safeMarginX,
-        }}
-      >
-        <AnimatedBrandMark size="small" light />
-      </AbsoluteFill>
+      <ImageCard src={imageUrl} />
 
-      <PhraseBlock
-        phrasePt={phrasePt}
-        translationDe={translationDe}
-        exampleSentence={exampleSentence}
-        exitStart={PHRASE_EXIT_START}
-        exitEnd={PHRASE_EXIT_END}
-      />
+      <TextZone>
+        <HookScene hookDe={hookDe} />
+        <MainExpressionScene
+          mainExpressionPt={mainExpressionPt}
+          mainExpressionDe={mainExpressionDe}
+        />
+        <DialogueScene speakerALine={speakerALine} speakerBLine={speakerBLine} />
+        <CallbackScene mainExpressionPt={mainExpressionPt} />
+        <CtaScene ctaText={ctaText} />
+      </TextZone>
 
-      <CtaScene ctaText={ctaText} enterAt={CTA_ENTER_AT} />
+      {/* Persistent small brand watermark, top-left, above everything. */}
+      <div style={{ position: "absolute", top: layout.brandMarkTop, left: layout.safeMarginX }}>
+        <AnimatedBrandMark size="small" />
+      </div>
     </AbsoluteFill>
   );
 };
 
 export const phraseVideoDefaults: PhraseVideoProps = {
-  phrasePt: "Bora resolver isso.",
-  translationDe: "Lass uns das klären.",
-  exampleSentence: "Calma, bora resolver isso com café primeiro.",
-  ctaText: "Aprenda português com confiança.",
+  hookDe: "Du hast deinen Namen gesagt. Und jetzt?",
+  mainExpressionPt: "E você?",
+  mainExpressionDe: "Und du?",
+  speakerALine: "Eu me chamo Anna. E você?",
+  speakerBLine: "Eu sou o Lukas.",
+  ctaText: "Lerne, dich auf Portugiesisch vorzustellen.",
   imageUrl: "",
   audioUrl: "",
 };
 
-export { video as videoConfig };
+export { compositionId } from "./constants";
+export { video as videoConfig } from "./theme";

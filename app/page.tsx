@@ -44,9 +44,11 @@ async function uploadFile(kind: UploadKind, file: File): Promise<string> {
 }
 
 export default function Page() {
-  const [phrasePt, setPhrasePt] = useState("");
-  const [translationDe, setTranslationDe] = useState("");
-  const [exampleSentence, setExampleSentence] = useState("");
+  const [hookDe, setHookDe] = useState("");
+  const [mainExpressionPt, setMainExpressionPt] = useState("");
+  const [mainExpressionDe, setMainExpressionDe] = useState("");
+  const [speakerALine, setSpeakerALine] = useState("");
+  const [speakerBLine, setSpeakerBLine] = useState("");
   const [ctaText, setCtaText] = useState("");
 
   const [image, setImage] = useState<UploadState>(emptyUpload);
@@ -73,8 +75,11 @@ export default function Page() {
   };
 
   const canGenerate =
-    phrasePt.trim() &&
-    translationDe.trim() &&
+    hookDe.trim() &&
+    mainExpressionPt.trim() &&
+    mainExpressionDe.trim() &&
+    speakerALine.trim() &&
+    speakerBLine.trim() &&
     ctaText.trim() &&
     image.url &&
     audio.url &&
@@ -82,14 +87,16 @@ export default function Page() {
 
   const inputProps = useMemo(
     () => ({
-      phrasePt: phrasePt.trim() || phraseVideoDefaults.phrasePt,
-      translationDe: translationDe.trim() || phraseVideoDefaults.translationDe,
-      exampleSentence: exampleSentence.trim() || undefined,
+      hookDe: hookDe.trim() || phraseVideoDefaults.hookDe,
+      mainExpressionPt: mainExpressionPt.trim() || phraseVideoDefaults.mainExpressionPt,
+      mainExpressionDe: mainExpressionDe.trim() || phraseVideoDefaults.mainExpressionDe,
+      speakerALine: speakerALine.trim() || phraseVideoDefaults.speakerALine,
+      speakerBLine: speakerBLine.trim() || phraseVideoDefaults.speakerBLine,
       ctaText: ctaText.trim() || phraseVideoDefaults.ctaText,
       imageUrl: image.url || "",
       audioUrl: audio.url || "",
     }),
-    [phrasePt, translationDe, exampleSentence, ctaText, image.url, audio.url]
+    [hookDe, mainExpressionPt, mainExpressionDe, speakerALine, speakerBLine, ctaText, image.url, audio.url]
   );
 
   const handleGenerate = async () => {
@@ -101,9 +108,11 @@ export default function Page() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phrasePt: phrasePt.trim(),
-          translationDe: translationDe.trim(),
-          exampleSentence: exampleSentence.trim() || undefined,
+          hookDe: hookDe.trim(),
+          mainExpressionPt: mainExpressionPt.trim(),
+          mainExpressionDe: mainExpressionDe.trim(),
+          speakerALine: speakerALine.trim(),
+          speakerBLine: speakerBLine.trim(),
           ctaText: ctaText.trim(),
           imageUrl: image.url,
           audioUrl: audio.url,
@@ -131,67 +140,113 @@ export default function Page() {
         <span className={styles.tag}>Ferramenta interna</span>
       </div>
       <p className={styles.subtitle}>
-        Gera um vídeo vertical (9:16, ~20s) para Reels e TikTok a partir de uma frase em
-        português. Ferramenta privada — não publica nada e não se conecta ao site.
+        Gera um vídeo didático vertical (9:16, ~20s) para Reels e TikTok, em 5 etapas: gancho,
+        expressão principal, mini diálogo, retomada e CTA. Ferramenta privada — não publica nada
+        e não se conecta ao site.
       </p>
 
       <div className={styles.grid}>
         <div className={styles.card}>
-          <h2 className={styles.sectionTitle}>Conteúdo</h2>
+          <h2 className={styles.sectionTitle}>1. Gancho (0–3s)</h2>
 
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="phrasePt">
-              Frase em português
+            <label className={styles.label} htmlFor="hookDe">
+              Gancho em alemão
+            </label>
+            <textarea
+              id="hookDe"
+              className={styles.textarea}
+              value={hookDe}
+              onChange={(e) => setHookDe(e.target.value)}
+              placeholder="Du hast deinen Namen gesagt. Und jetzt?"
+              maxLength={120}
+            />
+          </div>
+
+          <div className={styles.divider} />
+
+          <h2 className={styles.sectionTitle}>2. Expressão principal (3–7s)</h2>
+
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="mainExpressionPt">
+              Expressão em português
             </label>
             <input
-              id="phrasePt"
+              id="mainExpressionPt"
               className={styles.input}
-              value={phrasePt}
-              onChange={(e) => setPhrasePt(e.target.value)}
-              placeholder="Bora resolver isso."
-              maxLength={80}
+              value={mainExpressionPt}
+              onChange={(e) => setMainExpressionPt(e.target.value)}
+              placeholder="E você?"
+              maxLength={60}
             />
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="translationDe">
+            <label className={styles.label} htmlFor="mainExpressionDe">
               Tradução em alemão
             </label>
             <input
-              id="translationDe"
+              id="mainExpressionDe"
               className={styles.input}
-              value={translationDe}
-              onChange={(e) => setTranslationDe(e.target.value)}
-              placeholder="Lass uns das klären."
-              maxLength={90}
+              value={mainExpressionDe}
+              onChange={(e) => setMainExpressionDe(e.target.value)}
+              placeholder="Und du?"
+              maxLength={70}
+            />
+          </div>
+
+          <div className={styles.divider} />
+
+          <h2 className={styles.sectionTitle}>3. Mini diálogo (7–14s)</h2>
+
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="speakerALine">
+              Fala da pessoa A
+            </label>
+            <textarea
+              id="speakerALine"
+              className={styles.textarea}
+              value={speakerALine}
+              onChange={(e) => setSpeakerALine(e.target.value)}
+              placeholder="Eu me chamo Anna. E você?"
+              maxLength={120}
             />
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="exampleSentence">
-              Frase de exemplo <span className={styles.optional}>(opcional)</span>
+            <label className={styles.label} htmlFor="speakerBLine">
+              Fala da pessoa B
             </label>
             <textarea
-              id="exampleSentence"
+              id="speakerBLine"
               className={styles.textarea}
-              value={exampleSentence}
-              onChange={(e) => setExampleSentence(e.target.value)}
-              placeholder="Calma, bora resolver isso com café primeiro."
-              maxLength={140}
+              value={speakerBLine}
+              onChange={(e) => setSpeakerBLine(e.target.value)}
+              placeholder="Eu sou o Lukas."
+              maxLength={120}
             />
           </div>
+
+          <p className={styles.previewHint} style={{ textAlign: "left", maxWidth: "none" }}>
+            A etapa 4 (14–17s) repete automaticamente a expressão principal acima como retomada —
+            não precisa preencher de novo.
+          </p>
+
+          <div className={styles.divider} />
+
+          <h2 className={styles.sectionTitle}>5. CTA final (17–20s)</h2>
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="ctaText">
-              Texto de CTA final
+              Texto de CTA
             </label>
             <input
               id="ctaText"
               className={styles.input}
               value={ctaText}
               onChange={(e) => setCtaText(e.target.value)}
-              placeholder="Aprenda português com confiança."
-              maxLength={80}
+              placeholder="Lerne, dich auf Portugiesisch vorzustellen."
+              maxLength={100}
             />
           </div>
 
@@ -298,8 +353,8 @@ export default function Page() {
             />
           </div>
           <p className={styles.previewHint}>
-            Preview ao vivo. Preencha frase, tradução, CTA, imagem e áudio para ver o vídeo
-            completo antes de gerar o MP4 final.
+            Preview ao vivo, com as 5 etapas. Preencha os campos e suba a imagem e o áudio para
+            ver a sequência completa antes de gerar o MP4 final.
           </p>
         </div>
       </div>

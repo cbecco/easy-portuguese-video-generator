@@ -1,80 +1,36 @@
 import React from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { colors } from "../theme";
 import { headingFontFamily } from "../fonts";
+import { AccentBar, Beat } from "./SceneTransition";
 import { AnimatedBrandMark } from "./BrandMark";
+import { ctaScene } from "../timeline";
 
 /**
- * Closing scene: large centered call-to-action over the (by now darkened)
- * background image, with a small accent bar and the brand mark underneath
- * so the video always ends on-brand.
+ * 17–20s: closing call-to-action, in the same clean text zone as every
+ * other beat (kept consistent rather than switching to a full-screen
+ * takeover), holding to the end of the video.
  */
-export const CtaScene: React.FC<{
-  ctaText: string;
-  enterAt: number;
-}> = ({ ctaText, enterAt }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  const enter = spring({
-    frame: frame - enterAt,
-    fps,
-    config: { damping: 200, mass: 0.7, stiffness: 130 },
-  });
-
-  const opacity = interpolate(enter, [0, 1], [0, 1]);
-  const translateY = interpolate(enter, [0, 1], [22, 0]);
-  const barWidth = interpolate(enter, [0.3, 1], [0, 84], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  return (
-    <AbsoluteFill
+export const CtaScene: React.FC<{ ctaText: string }> = ({ ctaText }) => (
+  <Beat
+    enterAt={ctaScene.enterAt}
+    style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}
+  >
+    <AccentBar color={colors.brandGreen} />
+    <div
       style={{
-        alignItems: "center",
-        justifyContent: "center",
-        paddingLeft: 88,
-        paddingRight: 88,
+        fontFamily: headingFontFamily,
+        fontWeight: 700,
+        fontSize: 66,
+        lineHeight: 1.12,
+        color: colors.ink,
+        letterSpacing: -1,
+        textWrap: "balance",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          textAlign: "center",
-          opacity,
-          transform: `translateY(${translateY}px)`,
-        }}
-      >
-        <div
-          style={{
-            fontFamily: headingFontFamily,
-            fontWeight: 700,
-            fontSize: 72,
-            lineHeight: 1.08,
-            color: colors.white,
-            letterSpacing: -1,
-            textWrap: "balance",
-          }}
-        >
-          {ctaText}
-        </div>
-
-        <div
-          style={{
-            width: barWidth,
-            height: 6,
-            borderRadius: 999,
-            backgroundColor: colors.brandGreen,
-            marginTop: 28,
-            marginBottom: 36,
-          }}
-        />
-
-        <AnimatedBrandMark size="large" light />
-      </div>
-    </AbsoluteFill>
-  );
-};
+      {ctaText}
+    </div>
+    <div style={{ marginTop: 32 }}>
+      <AnimatedBrandMark size="large" />
+    </div>
+  </Beat>
+);
