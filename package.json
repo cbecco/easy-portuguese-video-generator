@@ -1,0 +1,42 @@
+{
+  "name": "easy-portuguese-video-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private tool to generate branded vertical (9:16) MP4 videos for Reels/TikTok. Standalone — not connected to the Easy Portuguese website.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "remotion:studio": "remotion studio remotion/index.ts",
+    "remotion:render": "remotion render remotion/index.ts PhraseVideo renders/preview.mp4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cbecco/easy-portuguese-video-generator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/cbecco/easy-portuguese-video-generator/issues"
+  },
+  "homepage": "https://github.com/cbecco/easy-portuguese-video-generator#readme",
+  "dependencies": {
+    "@remotion/bundler": "^4.0.515",
+    "@remotion/cli": "^4.0.515",
+    "@remotion/google-fonts": "^4.0.515",
+    "@remotion/player": "^4.0.515",
+    "@remotion/renderer": "^4.0.515",
+    "next": "^16.3.2",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "remotion": "^4.0.515"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "typescript": "^7.0.2"
+  }
+}

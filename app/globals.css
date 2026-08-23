@@ -1,0 +1,55 @@
+/* UI chrome for the form/preview tool itself (not the rendered video).
+   Colors mirror remotion/theme.ts — if you change the brand palette there,
+   update these CSS variables to match. */
+:root {
+  --color-green: #1b9e4b;
+  --color-green-dark: #146b36;
+  --color-yellow: #f5d949;
+  --color-ink: #141414;
+  --color-slate: #6b7280;
+  --color-cream: #f7f7f3;
+  --color-cream-warm: #fbf6e8;
+  --color-white: #ffffff;
+  --color-border: #e7e5df;
+
+  --font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background: linear-gradient(180deg, var(--color-cream) 0%, var(--color-cream-warm) 100%);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  margin: 0;
+}
+
+button {
+  font-family: var(--font-heading);
+  cursor: pointer;
+}
+
+input,
+textarea {
+  font-family: var(--font-body);
+}
+
+a {
+  color: inherit;
+}
