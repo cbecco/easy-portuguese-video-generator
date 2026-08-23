@@ -1,17 +1,18 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
-import { colors, layout, video } from "../theme";
-import { SCENE_BOUNDARIES } from "../timeline";
+import { colors, layout } from "../theme";
 
 /**
  * The uploaded photo/illustration lives ONLY inside this bottom-anchored
- * card. Every scene's text renders exclusively above it (see the text
- * zone in PhraseVideo.tsx), so a face or detail in the image can never
- * end up underneath a headline — the layout guarantees it structurally,
- * not by careful sizing per phrase.
+ * card. Every scene's text renders exclusively above it (in the text
+ * zone), so a face or detail in the image can never end up underneath a
+ * headline — the layout guarantees it structurally, not by careful sizing
+ * per phrase. Shared by every template.
  *
  * A slow continuous zoom plus a tiny "pulse" right at each scene boundary
  * keeps the card feeling alive rather than like a static photo.
+ * `durationInFrames` and `pulseBoundaries` are per-template (each template
+ * owns its own timeline), so they're passed in rather than assumed here.
  */
 const PULSE_DURATION = 18;
 const PULSE_MAGNITUDE = 0.014;
@@ -22,20 +23,21 @@ const pulseAt = (frame: number, boundary: number) => {
   return Math.sin((local / PULSE_DURATION) * Math.PI) * PULSE_MAGNITUDE;
 };
 
-export const ImageCard: React.FC<{ src: string }> = ({ src }) => {
+export const ImageCard: React.FC<{
+  src: string;
+  durationInFrames: number;
+  /** Frames at which to play the small zoom "pulse" — typically each
+   * scene's start frame, excluding 0 and the very end. */
+  pulseBoundaries?: number[];
+}> = ({ src, durationInFrames, pulseBoundaries = [] }) => {
   const frame = useCurrentFrame();
 
-  const baseZoom = interpolate(frame, [0, video.durationInFrames], [1, 1.06], {
+  const baseZoom = interpolate(frame, [0, durationInFrames], [1, 1.06], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const pulse = SCENE_BOUNDARIES.slice(1, -1).reduce(
-    (acc, boundary) => acc + pulseAt(frame, boundary),
-    0
-  );
-
-  const cardHeight = video.height - layout.imageCardTop;
+  const pulse = pulseBoundaries.reduce((acc, boundary) => acc + pulseAt(frame, boundary), 0);
 
   return (
     <div
@@ -44,7 +46,7 @@ export const ImageCard: React.FC<{ src: string }> = ({ src }) => {
         left: 0,
         right: 0,
         bottom: 0,
-        height: cardHeight,
+        top: layout.imageCardTop,
         borderTopLeftRadius: layout.imageCardRadius,
         borderTopRightRadius: layout.imageCardRadius,
         overflow: "hidden",

@@ -5,11 +5,18 @@ import { ImageCard } from "./components/ImageCard";
 import { TextZone } from "./components/TextZone";
 import { AnimatedBrandMark } from "./components/BrandMark";
 import { HookScene } from "./components/HookScene";
-import { MainExpressionScene } from "./components/MainExpressionScene";
+import { StatementScene } from "./components/StatementScene";
 import { DialogueScene } from "./components/DialogueScene";
-import { CallbackScene } from "./components/CallbackScene";
 import { CtaScene } from "./components/CtaScene";
 import type { PhraseVideoProps } from "./types";
+import {
+  DURATION_IN_FRAMES,
+  SCENE_BOUNDARIES,
+  hookScene,
+  mainExpressionScene,
+  callbackScene,
+  ctaScene,
+} from "./timeline";
 
 // A 20s, five-beat didactic sequence (see remotion/timeline.ts for exact
 // frame ranges):
@@ -37,17 +44,34 @@ export const PhraseVideo: React.FC<PhraseVideoProps> = ({
     <AbsoluteFill style={{ backgroundColor: colors.cream }}>
       {audioUrl ? <Audio src={audioUrl} /> : null}
 
-      <ImageCard src={imageUrl} />
+      <ImageCard
+        src={imageUrl}
+        durationInFrames={DURATION_IN_FRAMES}
+        pulseBoundaries={SCENE_BOUNDARIES.slice(1, -1)}
+      />
 
       <TextZone>
-        <HookScene hookDe={hookDe} />
-        <MainExpressionScene
-          mainExpressionPt={mainExpressionPt}
-          mainExpressionDe={mainExpressionDe}
+        <HookScene
+          text={hookDe}
+          enterAt={hookScene.enterAt}
+          exitStart={hookScene.exitStart}
+          exitEnd={hookScene.exitEnd}
+        />
+        <StatementScene
+          primary={mainExpressionPt}
+          secondary={mainExpressionDe}
+          enterAt={mainExpressionScene.enterAt}
+          exitStart={mainExpressionScene.exitStart}
+          exitEnd={mainExpressionScene.exitEnd}
         />
         <DialogueScene speakerALine={speakerALine} speakerBLine={speakerBLine} />
-        <CallbackScene mainExpressionPt={mainExpressionPt} />
-        <CtaScene ctaText={ctaText} />
+        <StatementScene
+          primary={mainExpressionPt}
+          enterAt={callbackScene.enterAt}
+          exitStart={callbackScene.exitStart}
+          exitEnd={callbackScene.exitEnd}
+        />
+        <CtaScene ctaText={ctaText} enterAt={ctaScene.enterAt} />
       </TextZone>
 
       {/* Persistent small brand watermark, top-left, above everything. */}
@@ -71,3 +95,4 @@ export const phraseVideoDefaults: PhraseVideoProps = {
 
 export { compositionId } from "./constants";
 export { video as videoConfig } from "./theme";
+export { DURATION_IN_FRAMES } from "./timeline";

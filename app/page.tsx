@@ -4,8 +4,18 @@ import React, { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Player as PlayerComponent } from "@remotion/player";
 import styles from "./page.module.css";
-import { PhraseVideo, phraseVideoDefaults } from "@/remotion/PhraseVideo";
 import { video } from "@/remotion/theme";
+import { templates, templateList, type TemplateId } from "@/remotion/templateRegistry";
+
+import { PhraseVideo, phraseVideoDefaults } from "@/remotion/PhraseVideo";
+import { DURATION_IN_FRAMES as DIALOGUE_DURATION } from "@/remotion/timeline";
+import { QuickTipVideo, quickTipDefaults } from "@/remotion/quickTip";
+import { DURATION_IN_FRAMES as QUICK_TIP_DURATION } from "@/remotion/quickTip/timeline";
+import { ListVideo, listVideoDefaults } from "@/remotion/list";
+import { computeDurationInFrames as computeListDuration, MIN_ITEMS, MAX_ITEMS } from "@/remotion/list/timeline";
+import type { ListItem } from "@/remotion/list/types";
+import { MistakeVideo, mistakeVideoDefaults } from "@/remotion/mistake";
+import { DURATION_IN_FRAMES as MISTAKE_DURATION } from "@/remotion/mistake/timeline";
 
 // The Remotion Player touches browser-only APIs, so it must never be
 // server-rendered. next/dynamic erases Player's generics, so we cast it
@@ -13,6 +23,26 @@ import { video } from "@/remotion/theme";
 const Player = dynamic(() => import("@remotion/player").then((m) => m.Player), {
   ssr: false,
 }) as unknown as typeof PlayerComponent;
+
+const TEMPLATE_COMPONENTS: Record<TemplateId, React.ComponentType<any>> = {
+  dialogue: PhraseVideo,
+  quickTip: QuickTipVideo,
+  list: ListVideo,
+  mistake: MistakeVideo,
+};
+
+const emptyListItem = (): ListItem => ({ phrasePt: "", translationDe: "" });
+const initialListItems = (): ListItem[] => [emptyListItem(), emptyListItem(), emptyListItem()];
+
+const emptyFieldValues = (): Record<TemplateId, Record<string, string>> => {
+  const result = {} as Record<TemplateId, Record<string, string>>;
+  for (const t of templateList) {
+    const values: Record<string, string> = {};
+    for (const f of t.fields) values[f.key] = "";
+    result[t.id] = values;
+  }
+  return result;
+};
 
 type UploadKind = "image" | "audio";
 
@@ -23,33 +53,22 @@ type UploadState = {
   error: string | null;
 };
 
-const emptyUpload: UploadState = {
-  url: null,
-  fileName: null,
-  uploading: false,
-  error: null,
-};
+const emptyUpload: UploadState = { url: null, fileName: null, uploading: false, error: null };
 
 async function uploadFile(kind: UploadKind, file: File): Promise<string> {
   const formData = new FormData();
   formData.append("kind", kind);
   formData.append("file", file);
-
   const res = await fetch("/api/upload", { method: "POST", body: formData });
   const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || "Falha no upload.");
-  }
+  if (!res.ok) throw new Error(data.error || "Falha no upload.");
   return data.url as string;
 }
 
 export default function Page() {
-  const [hookDe, setHookDe] = useState("");
-  const [mainExpressionPt, setMainExpressionPt] = useState("");
-  const [mainExpressionDe, setMainExpressionDe] = useState("");
-  const [speakerALine, setSpeakerALine] = useState("");
-  const [speakerBLine, setSpeakerBLine] = useState("");
-  const [ctaText, setCtaText] = useState("");
+  const [templateId, setTemplateId] = useState<TemplateId>("dialogue");
+  const [fieldValues, setFieldValues] = useState(emptyFieldValues);
+  const [listItems, setListItems] = useState<ListItem[]>(initialListItems);
 
   const [image, setImage] = useState<UploadState>(emptyUpload);
   const [audio, setAudio] = useState<UploadState>(emptyUpload);
@@ -58,6 +77,21 @@ export default function Page() {
   const [renderError, setRenderError] = useState<string | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
+  const meta = templates[templateId];
+  const values = fieldValues[templateId];
+
+  const setField = (key: string, value: string) => {
+    setFieldValues((prev) => ({ ...prev, [templateId]: { ...prev[templateId], [key]: value } }));
+  };
+
+  const updateListItem = (index: number, key: keyof ListItem, value: string) => {
+    setListItems((prev) => prev.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
+  };
+
+  const addListItem = () => setListItems((prev) => (prev.length < MAX_ITEMS ? [...prev, emptyListItem()] : prev));
+  const removeListItem = (index: number) =>
+    setListItems((prev) => (prev.length > MIN_ITEMS ? prev.filter((_, i) => i !== index) : prev));
+
   const handleUpload = async (kind: UploadKind, file: File) => {
     const setState = kind === "image" ? setImage : setAudio;
     setState({ url: null, fileName: file.name, uploading: true, error: null });
@@ -65,63 +99,95 @@ export default function Page() {
       const url = await uploadFile(kind, file);
       setState({ url, fileName: file.name, uploading: false, error: null });
     } catch (err) {
-      setState({
-        url: null,
-        fileName: file.name,
-        uploading: false,
-        error: err instanceof Error ? err.message : "Falha no upload.",
-      });
+      setState({ url: null, fileName: file.name, uploading: false, error: err instanceof Error ? err.message : "Falha no upload." });
     }
   };
 
+  const listItemsFilled = listItems.every((item) => item.phrasePt.trim() && item.translationDe.trim());
+
+  const requiredFieldsFilled = meta.fields.every((f) => f.optional || values[f.key]?.trim());
+
   const canGenerate =
-    hookDe.trim() &&
-    mainExpressionPt.trim() &&
-    mainExpressionDe.trim() &&
-    speakerALine.trim() &&
-    speakerBLine.trim() &&
-    ctaText.trim() &&
-    image.url &&
-    audio.url &&
+    requiredFieldsFilled &&
+    (templateId !== "list" || listItemsFilled) &&
+    !!image.url &&
+    !!audio.url &&
     !rendering;
 
-  const inputProps = useMemo(
-    () => ({
-      hookDe: hookDe.trim() || phraseVideoDefaults.hookDe,
-      mainExpressionPt: mainExpressionPt.trim() || phraseVideoDefaults.mainExpressionPt,
-      mainExpressionDe: mainExpressionDe.trim() || phraseVideoDefaults.mainExpressionDe,
-      speakerALine: speakerALine.trim() || phraseVideoDefaults.speakerALine,
-      speakerBLine: speakerBLine.trim() || phraseVideoDefaults.speakerBLine,
-      ctaText: ctaText.trim() || phraseVideoDefaults.ctaText,
-      imageUrl: image.url || "",
-      audioUrl: audio.url || "",
-    }),
-    [hookDe, mainExpressionPt, mainExpressionDe, speakerALine, speakerBLine, ctaText, image.url, audio.url]
-  );
+  // Falls back to that template's example defaults for anything left
+  // blank, so the preview always shows something even before the form is
+  // fully filled in.
+  const inputProps = useMemo(() => {
+    switch (templateId) {
+      case "dialogue":
+        return {
+          hookDe: values.hookDe.trim() || phraseVideoDefaults.hookDe,
+          mainExpressionPt: values.mainExpressionPt.trim() || phraseVideoDefaults.mainExpressionPt,
+          mainExpressionDe: values.mainExpressionDe.trim() || phraseVideoDefaults.mainExpressionDe,
+          speakerALine: values.speakerALine.trim() || phraseVideoDefaults.speakerALine,
+          speakerBLine: values.speakerBLine.trim() || phraseVideoDefaults.speakerBLine,
+          ctaText: values.ctaText.trim() || phraseVideoDefaults.ctaText,
+          imageUrl: image.url || "",
+          audioUrl: audio.url || "",
+        };
+      case "quickTip":
+        return {
+          hookText: values.hookText.trim() || quickTipDefaults.hookText,
+          tipText: values.tipText.trim() || quickTipDefaults.tipText,
+          explanationText: values.explanationText.trim() || undefined,
+          ctaText: values.ctaText.trim() || quickTipDefaults.ctaText,
+          imageUrl: image.url || "",
+          audioUrl: audio.url || "",
+        };
+      case "mistake":
+        return {
+          wrongText: values.wrongText.trim() || mistakeVideoDefaults.wrongText,
+          correctText: values.correctText.trim() || mistakeVideoDefaults.correctText,
+          explanationText: values.explanationText.trim() || undefined,
+          ctaText: values.ctaText.trim() || mistakeVideoDefaults.ctaText,
+          imageUrl: image.url || "",
+          audioUrl: audio.url || "",
+        };
+      case "list":
+        return {
+          introTitle: values.introTitle.trim() || listVideoDefaults.introTitle,
+          items: listItemsFilled ? listItems : listVideoDefaults.items,
+          ctaText: values.ctaText.trim() || listVideoDefaults.ctaText,
+          imageUrl: image.url || "",
+          audioUrl: audio.url || "",
+        };
+    }
+  }, [templateId, values, listItems, listItemsFilled, image.url, audio.url]);
+
+  const durationInFrames = useMemo(() => {
+    switch (templateId) {
+      case "dialogue":
+        return DIALOGUE_DURATION;
+      case "quickTip":
+        return QUICK_TIP_DURATION;
+      case "mistake":
+        return MISTAKE_DURATION;
+      case "list":
+        return computeListDuration((inputProps as { items: ListItem[] }).items.length);
+    }
+  }, [templateId, inputProps]);
 
   const handleGenerate = async () => {
     setRendering(true);
     setRenderError(null);
     setDownloadUrl(null);
     try {
+      const payload: Record<string, unknown> = { templateId, imageUrl: image.url, audioUrl: audio.url };
+      for (const f of meta.fields) payload[f.key] = values[f.key].trim();
+      if (templateId === "list") payload.items = listItems;
+
       const res = await fetch("/api/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          hookDe: hookDe.trim(),
-          mainExpressionPt: mainExpressionPt.trim(),
-          mainExpressionDe: mainExpressionDe.trim(),
-          speakerALine: speakerALine.trim(),
-          speakerBLine: speakerBLine.trim(),
-          ctaText: ctaText.trim(),
-          imageUrl: image.url,
-          audioUrl: audio.url,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Falha ao gerar o vídeo.");
-      }
+      if (!res.ok) throw new Error(data.error || "Falha ao gerar o vídeo.");
       setDownloadUrl(data.downloadUrl);
     } catch (err) {
       setRenderError(err instanceof Error ? err.message : "Falha ao gerar o vídeo.");
@@ -129,6 +195,11 @@ export default function Page() {
       setRendering(false);
     }
   };
+
+  const introField = templateId === "list" ? meta.fields[0] : null;
+  const restFields = templateId === "list" ? meta.fields.slice(1) : meta.fields;
+
+  const PlayerComponentForTemplate = TEMPLATE_COMPONENTS[templateId];
 
   return (
     <div className={styles.page}>
@@ -140,115 +211,112 @@ export default function Page() {
         <span className={styles.tag}>Ferramenta interna</span>
       </div>
       <p className={styles.subtitle}>
-        Gera um vídeo didático vertical (9:16, ~20s) para Reels e TikTok, em 5 etapas: gancho,
-        expressão principal, mini diálogo, retomada e CTA. Ferramenta privada — não publica nada
-        e não se conecta ao site.
+        Gera vídeos verticais (9:16) didáticos para Reels e TikTok, com vários templates prontos.
+        Ferramenta privada — não publica nada e não se conecta ao site.
       </p>
+
+      <div className={styles.templateTabs}>
+        {templateList.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={t.id === templateId ? `${styles.templateTab} ${styles.templateTabActive}` : styles.templateTab}
+            onClick={() => {
+              setTemplateId(t.id);
+              setRenderError(null);
+              setDownloadUrl(null);
+            }}
+          >
+            <span className={styles.templateTabLabel}>{t.label}</span>
+            <span className={styles.templateTabMeta}>{t.durationLabel}</span>
+          </button>
+        ))}
+      </div>
+      <p className={styles.templateDescription}>{meta.description}</p>
 
       <div className={styles.grid}>
         <div className={styles.card}>
-          <h2 className={styles.sectionTitle}>1. Gancho (0–3s)</h2>
+          <h2 className={styles.sectionTitle}>Conteúdo</h2>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="hookDe">
-              Gancho em alemão
-            </label>
-            <textarea
-              id="hookDe"
-              className={styles.textarea}
-              value={hookDe}
-              onChange={(e) => setHookDe(e.target.value)}
-              placeholder="Du hast deinen Namen gesagt. Und jetzt?"
-              maxLength={120}
-            />
-          </div>
+          {introField ? (
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={introField.key}>
+                {introField.label}
+              </label>
+              <input
+                id={introField.key}
+                className={styles.input}
+                value={values[introField.key]}
+                onChange={(e) => setField(introField.key, e.target.value)}
+                placeholder={introField.placeholder}
+                maxLength={introField.maxLength}
+              />
+            </div>
+          ) : null}
 
-          <div className={styles.divider} />
+          {templateId === "list" ? (
+            <div className={styles.field}>
+              <label className={styles.label}>Itens ({listItems.length}/{MAX_ITEMS})</label>
+              {listItems.map((item, index) => (
+                <div key={index} className={styles.listItemRow}>
+                  <span className={styles.listItemNumber}>{index + 1}</span>
+                  <div className={styles.listItemInputs}>
+                    <input
+                      className={styles.input}
+                      value={item.phrasePt}
+                      onChange={(e) => updateListItem(index, "phrasePt", e.target.value)}
+                      placeholder="Frase em português"
+                      maxLength={60}
+                    />
+                    <input
+                      className={styles.input}
+                      value={item.translationDe}
+                      onChange={(e) => updateListItem(index, "translationDe", e.target.value)}
+                      placeholder="Tradução em alemão"
+                      maxLength={70}
+                    />
+                  </div>
+                  {listItems.length > MIN_ITEMS ? (
+                    <button type="button" className={styles.listItemRemove} onClick={() => removeListItem(index)}>
+                      Remover
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              {listItems.length < MAX_ITEMS ? (
+                <button type="button" className={styles.listItemAdd} onClick={addListItem}>
+                  + Adicionar item
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
-          <h2 className={styles.sectionTitle}>2. Expressão principal (3–7s)</h2>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="mainExpressionPt">
-              Expressão em português
-            </label>
-            <input
-              id="mainExpressionPt"
-              className={styles.input}
-              value={mainExpressionPt}
-              onChange={(e) => setMainExpressionPt(e.target.value)}
-              placeholder="E você?"
-              maxLength={60}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="mainExpressionDe">
-              Tradução em alemão
-            </label>
-            <input
-              id="mainExpressionDe"
-              className={styles.input}
-              value={mainExpressionDe}
-              onChange={(e) => setMainExpressionDe(e.target.value)}
-              placeholder="Und du?"
-              maxLength={70}
-            />
-          </div>
-
-          <div className={styles.divider} />
-
-          <h2 className={styles.sectionTitle}>3. Mini diálogo (7–14s)</h2>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="speakerALine">
-              Fala da pessoa A
-            </label>
-            <textarea
-              id="speakerALine"
-              className={styles.textarea}
-              value={speakerALine}
-              onChange={(e) => setSpeakerALine(e.target.value)}
-              placeholder="Eu me chamo Anna. E você?"
-              maxLength={120}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="speakerBLine">
-              Fala da pessoa B
-            </label>
-            <textarea
-              id="speakerBLine"
-              className={styles.textarea}
-              value={speakerBLine}
-              onChange={(e) => setSpeakerBLine(e.target.value)}
-              placeholder="Eu sou o Lukas."
-              maxLength={120}
-            />
-          </div>
-
-          <p className={styles.previewHint} style={{ textAlign: "left", maxWidth: "none" }}>
-            A etapa 4 (14–17s) repete automaticamente a expressão principal acima como retomada —
-            não precisa preencher de novo.
-          </p>
-
-          <div className={styles.divider} />
-
-          <h2 className={styles.sectionTitle}>5. CTA final (17–20s)</h2>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="ctaText">
-              Texto de CTA
-            </label>
-            <input
-              id="ctaText"
-              className={styles.input}
-              value={ctaText}
-              onChange={(e) => setCtaText(e.target.value)}
-              placeholder="Lerne, dich auf Portugiesisch vorzustellen."
-              maxLength={100}
-            />
-          </div>
+          {restFields.map((f) => (
+            <div className={styles.field} key={f.key}>
+              <label className={styles.label} htmlFor={f.key}>
+                {f.label} {f.optional ? <span className={styles.optional}>(opcional)</span> : null}
+              </label>
+              {f.kind === "textarea" ? (
+                <textarea
+                  id={f.key}
+                  className={styles.textarea}
+                  value={values[f.key]}
+                  onChange={(e) => setField(f.key, e.target.value)}
+                  placeholder={f.placeholder}
+                  maxLength={f.maxLength}
+                />
+              ) : (
+                <input
+                  id={f.key}
+                  className={styles.input}
+                  value={values[f.key]}
+                  onChange={(e) => setField(f.key, e.target.value)}
+                  placeholder={f.placeholder}
+                  maxLength={f.maxLength}
+                />
+              )}
+            </div>
+          ))}
 
           <div className={styles.divider} />
 
@@ -270,18 +338,8 @@ export default function Page() {
                 />
               </label>
               {image.url ? <img className={styles.thumb} src={image.url} alt="" /> : null}
-              <span
-                className={
-                  image.url ? `${styles.uploadStatus} ${styles.uploadStatusOk}` : styles.uploadStatus
-                }
-              >
-                {image.uploading
-                  ? "Enviando…"
-                  : image.error
-                  ? image.error
-                  : image.url
-                  ? image.fileName
-                  : "PNG, JPG ou WEBP"}
+              <span className={image.url ? `${styles.uploadStatus} ${styles.uploadStatusOk}` : styles.uploadStatus}>
+                {image.uploading ? "Enviando…" : image.error ? image.error : image.url ? image.fileName : "PNG, JPG ou WEBP"}
               </span>
             </div>
           </div>
@@ -301,23 +359,11 @@ export default function Page() {
                   }}
                 />
               </label>
-              <span
-                className={
-                  audio.url ? `${styles.uploadStatus} ${styles.uploadStatusOk}` : styles.uploadStatus
-                }
-              >
-                {audio.uploading
-                  ? "Enviando…"
-                  : audio.error
-                  ? audio.error
-                  : audio.url
-                  ? audio.fileName
-                  : "Arquivo .mp3"}
+              <span className={audio.url ? `${styles.uploadStatus} ${styles.uploadStatusOk}` : styles.uploadStatus}>
+                {audio.uploading ? "Enviando…" : audio.error ? audio.error : audio.url ? audio.fileName : "Arquivo .mp3"}
               </span>
             </div>
-            {audio.url ? (
-              <audio controls src={audio.url} style={{ width: "100%", marginTop: 10 }} />
-            ) : null}
+            {audio.url ? <audio controls src={audio.url} style={{ width: "100%", marginTop: 10 }} /> : null}
           </div>
 
           <div className={styles.divider} />
@@ -340,9 +386,10 @@ export default function Page() {
         <div className={styles.previewCol}>
           <div className={styles.playerFrame}>
             <Player<any, typeof inputProps>
-              component={PhraseVideo}
+              key={templateId}
+              component={PlayerComponentForTemplate}
               inputProps={inputProps}
-              durationInFrames={video.durationInFrames}
+              durationInFrames={durationInFrames}
               fps={video.fps}
               compositionWidth={video.width}
               compositionHeight={video.height}
@@ -353,8 +400,8 @@ export default function Page() {
             />
           </div>
           <p className={styles.previewHint}>
-            Preview ao vivo, com as 5 etapas. Preencha os campos e suba a imagem e o áudio para
-            ver a sequência completa antes de gerar o MP4 final.
+            Preview ao vivo do template <strong>{meta.label}</strong>. Preencha os campos e suba a
+            imagem e o áudio para ver a sequência completa antes de gerar o MP4 final.
           </p>
         </div>
       </div>

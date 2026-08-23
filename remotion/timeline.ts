@@ -1,7 +1,7 @@
 /**
- * Central timeline for the 20s didactic sequence, at 30fps
- * (video.durationInFrames = 600). Every scene component reads its
- * enter/exit frames from here — change the pacing in one place.
+ * Central timeline for the "Diálogo didático" template's 20s sequence, at
+ * 30fps. Every scene component reads its enter/exit frames from here —
+ * change the pacing in one place.
  *
  * 0–3s   hook (German)
  * 3–7s   main expression + translation
@@ -14,6 +14,8 @@
  * — this is also what drives the small "pulse" on the image card at each
  * boundary.
  */
+
+export const DURATION_IN_FRAMES = 600; // 20s at 30fps
 
 export const SCENE_BOUNDARIES: readonly number[] = [0, 90, 210, 420, 510, 600];
 

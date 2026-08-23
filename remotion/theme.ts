@@ -42,6 +42,11 @@ export const colors = {
   // only, never relied on for text legibility (no text ever sits on the
   // image).
   imageVignette: "rgba(10,12,10,0.28)",
+
+  // Muted, premium-toned red/green pair for the "common mistake" template's
+  // wrong-vs-correct contrast. Deliberately not a neon/alarm red.
+  errorRed: "#B23B2E",
+  successGreen: "#1B9E4B", // same as brandGreen, named for semantic clarity
 } as const;
 
 export const fonts = {
@@ -52,11 +57,13 @@ export const fonts = {
   body: "Inter",
 } as const;
 
+// Shared across every template — all are vertical 9:16 at 30fps. Each
+// template's own timeline.ts owns its total durationInFrames, since that
+// varies per template (and, for the list template, per number of items).
 export const video = {
   width: 1080,
   height: 1920,
   fps: 30,
-  durationInFrames: 600, // 20s at 30fps
 } as const;
 
 export const layout = {
