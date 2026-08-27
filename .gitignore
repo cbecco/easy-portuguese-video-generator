@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+
+# uploaded assets (private, generated locally by users of the tool)
+# Served through app/api/uploads/[filename], not /public — next start only
+# serves files that existed in /public at build time, not ones written at
+# runtime, so runtime uploads live here instead.
+/uploads/*
+!/uploads/.gitkeep
+
+# rendered videos (private output, not committed)
+/renders/*
+!/renders/.gitkeep
+
+# misc
+.DS_Store
+*.pem
+.env*.local
+
+# remotion
+/remotion/.cache
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
